@@ -1,4 +1,4 @@
-# Anaconda Prospect Research Agent
+# Prospect Research Agent
 
 ## The problem
 
