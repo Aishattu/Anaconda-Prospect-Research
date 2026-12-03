@@ -18,8 +18,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 TEXT = "AISHA ALIYU"
 RED = (235, 47, 51)        # brand Scarlet Red #EB2F33
-OPACITY_LIGHT = 0.11       # on light images (0 = invisible, 1 = solid)
-OPACITY_DARK = 0.11        # on dark images, where red shows less
+OPACITY_LIGHT = 0.14       # on light images (0 = invisible, 1 = solid)
+OPACITY_DARK = 0.14        # on dark images, where red shows less
 ANGLE = 30                 # degrees, text runs bottom-left to top-right
 FONTS = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
