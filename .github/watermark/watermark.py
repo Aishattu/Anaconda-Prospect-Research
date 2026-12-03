@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 TEXT = "AISHA ALIYU"
 RED = (235, 47, 51)        # brand Scarlet Red #EB2F33
 OPACITY_LIGHT = 0.14       # on light images (0 = invisible, 1 = solid)
+OPACITY_WHITE = 0.22       # on near-white images, where faint red disappears
 OPACITY_DARK = 0.14        # on dark images, where red shows less
 ANGLE = 30                 # degrees, text runs bottom-left to top-right
 FONTS = [
@@ -47,7 +48,12 @@ def watermark(src, dst):
     l, t, r, b = f.getbbox(TEXT)
     # Faint on light images; a bit stronger on dark ones so it still shows.
     brightness = sum(base.convert("L").resize((64, 64)).getdata()) / (64 * 64 * 255)
-    opacity = OPACITY_LIGHT if brightness > 0.5 else OPACITY_DARK
+    if brightness > 0.92:
+        opacity = OPACITY_WHITE
+    elif brightness > 0.5:
+        opacity = OPACITY_LIGHT
+    else:
+        opacity = OPACITY_DARK
     # Transparent pixels are red too, so resizing doesn't muddy the color.
     text = Image.new("RGBA", (r - l + 20, b - t + 20), RED + (0,))
     ImageDraw.Draw(text).text((10 - l, 10 - t), TEXT, font=f,
