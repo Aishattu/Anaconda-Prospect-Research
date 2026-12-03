@@ -18,7 +18,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 TEXT = "AISHA ALIYU"
 RED = (235, 47, 51)        # brand Scarlet Red #EB2F33
-OPACITY = 0.32             # 0 = invisible, 1 = solid
+OPACITY_LIGHT = 0.11       # on light images (0 = invisible, 1 = solid)
+OPACITY_DARK = 0.11        # on dark images, where red shows less
 ANGLE = 30                 # degrees, text runs bottom-left to top-right
 FONTS = [
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
@@ -39,27 +40,25 @@ def watermark(src, dst):
     base = img.convert("RGBA")
     w, h = base.size
 
-    # Text length: big relative to the image, capped for very wide/tall ones.
-    length = 0.75 * min(w, 2.5 * h, 2.5 * w if h > w else w)
-    probe = font(100)
-    pl, pt, pr, pb = probe.getbbox(TEXT)
-    f = font(max(10, int(100 * length / (pr - pl))))
+    # One big name across the center. The tilt follows the image's shape
+    # (flatter on wide images) but never goes steeper than ANGLE.
+    angle = min(ANGLE, math.degrees(math.atan2(h, w)))
+    f = font(200)
     l, t, r, b = f.getbbox(TEXT)
-    tw, th = r - l, b - t
-
-    # Draw rows of the name on a big canvas, rotate it, crop to the image.
-    side = int(math.hypot(w, h)) + tw
-    layer = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    fill = RED + (int(255 * OPACITY),)
-    gap_x, gap_y = int(tw * 1.35), int(th * 3.2)
-    for row, y in enumerate(range(0, side, gap_y)):
-        offset = (gap_x // 2) * (row % 2)
-        for x in range(-gap_x + offset, side, gap_x):
-            d.text((x - l, y - t), TEXT, font=f, fill=fill)
-    layer = layer.rotate(ANGLE, resample=Image.BICUBIC)
-    cx, cy = (side - w) // 2, (side - h) // 2
-    layer = layer.crop((cx, cy, cx + w, cy + h))
+    # Faint on light images; a bit stronger on dark ones so it still shows.
+    brightness = sum(base.convert("L").resize((64, 64)).getdata()) / (64 * 64 * 255)
+    opacity = OPACITY_LIGHT if brightness > 0.5 else OPACITY_DARK
+    # Transparent pixels are red too, so resizing doesn't muddy the color.
+    text = Image.new("RGBA", (r - l + 20, b - t + 20), RED + (0,))
+    ImageDraw.Draw(text).text((10 - l, 10 - t), TEXT, font=f,
+                              fill=RED + (int(255 * opacity),))
+    text = text.rotate(angle, expand=True, resample=Image.BICUBIC, fillcolor=RED + (0,))
+    # Scale it to fill most of the image without spilling off the edges.
+    scale = min(0.85 * w / text.width, 0.85 * h / text.height)
+    text = text.resize((max(1, int(text.width * scale)), max(1, int(text.height * scale))),
+                       Image.LANCZOS)
+    layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
+    layer.alpha_composite(text, ((w - text.width) // 2, (h - text.height) // 2))
     out = Image.alpha_composite(base, layer)
 
     if fmt == "JPEG":
