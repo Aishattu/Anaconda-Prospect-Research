@@ -1,0 +1,2 @@
+ed1a1275e923091b2a6c3eb5c40679f99a0601843b7467cd9475c46eb361564f  screenshots/result.png
+ba49eee1a0b07f465d1350c705c98e20d710fdf5ba7a0d65d076f9669f36eef1  screenshots/search.png
